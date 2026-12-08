@@ -1,4 +1,4 @@
-import type { IsoDateTime, LeadAnswers, LeadStatus } from "./lead";
+import type { IsoDateTime, LeadAnswers, LeadFlag, LeadStatus } from "./lead";
 import type { LeadQualification } from "./qualification";
 
 export type ChatRole = "user" | "assistant" | "system";
@@ -33,6 +33,7 @@ export interface AgentPreviewData {
   reference: string;
   qualification: LeadQualification;
   status: LeadStatus;
+  flags: LeadFlag[];
 }
 
 export interface ConversationState {
@@ -55,12 +56,12 @@ export interface ConversationState {
 
 export interface ChatRequest {
   message: string;
-  /** Earlier messages, only used as context when the assistant answers a question. */
   history: ChatMessage[];
   sessionToken?: string;
-  sessionId: string;
-  privacyAcknowledgedAt: IsoDateTime;
+  sessionId?: string;
+  privacyAcknowledgedAt?: IsoDateTime;
   propertyId?: string;
+  channel?: "text" | "voice";
 }
 
 export interface ChatReply {
