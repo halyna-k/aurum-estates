@@ -1,5 +1,5 @@
 import type { AgencyConfig } from "@/types/agency";
-import type { IsoDateTime, LeadAnswers, LeadData } from "@/types/lead";
+import type { IsoDateTime, LeadAnswers, LeadData, LeadFlag } from "@/types/lead";
 import { triageLead } from "./triage";
 
 type Contactable = Partial<LeadAnswers> & Pick<LeadAnswers, "fullName" | "email">;
@@ -14,6 +14,7 @@ interface BuildLeadInput {
   sessionId: string;
   privacyAcknowledgedAt: IsoDateTime;
   agency: AgencyConfig;
+  flags: LeadFlag[];
 }
 
 export function buildLead({
@@ -22,6 +23,7 @@ export function buildLead({
   sessionId,
   privacyAcknowledgedAt,
   agency,
+  flags,
 }: BuildLeadInput): LeadData {
   const now = new Date();
   const expiresAt = new Date(now);
@@ -29,6 +31,7 @@ export function buildLead({
 
   return {
     ...answers,
+    flags,
     agencyId: agency.id,
     qualification: triageLead(answers, monthlyRent, agency),
     status: answers.viewingPreference ? "viewing_requested" : "new",

@@ -1,5 +1,10 @@
 import { formatDate, formatGbp } from "@/lib/format";
-import { EMPLOYMENT_LABELS, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/leads/labels";
+import {
+  EMPLOYMENT_LABELS,
+  FLAG_LABELS,
+  PROPERTY_TYPE_LABELS,
+  STATUS_LABELS,
+} from "@/lib/leads/labels";
 import { bedroomsLabel } from "@/lib/property";
 import type { AgentPreviewData } from "@/types/chat";
 import type { LeadAnswers } from "@/types/lead";
@@ -32,13 +37,14 @@ export default function AgentPreview({ preview, lead }: AgentPreviewProps) {
     ["Guarantor", yesNo(lead.hasGuarantor)],
     ["Occupants", lead.occupants?.toString()],
     ["Pets", yesNo(lead.hasPets)],
+    ["Requirements", lead.requirements],
     ["Viewing", lead.viewingPreference],
   ];
 
   return (
     <aside
       aria-label="Demo: what the agent receives"
-      className="fixed right-[27rem] bottom-24 z-50 hidden w-72 rounded-xl border border-line bg-surface p-4 shadow-panel lg:block"
+      className="fixed right-[27rem] bottom-24 z-50 hidden w-72 rounded-xl border border-line bg-surface p-4 shadow-panel md:block"
     >
       <p className="text-xs text-ink-muted">
         Demo only. This is what the agent receives in the lead sheet. Applicants never see this
@@ -51,6 +57,14 @@ export default function AgentPreview({ preview, lead }: AgentPreviewProps) {
           {STATUS_LABELS[preview.status]} · ref {preview.reference}
         </span>
       </div>
+
+      {preview.flags.length > 0 && (
+        <ul className="mt-3 space-y-1 text-xs text-ink-secondary">
+          {preview.flags.map((flag) => (
+            <li key={flag}>Check: {FLAG_LABELS[flag]}</li>
+          ))}
+        </ul>
+      )}
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {rows.map(([label, value]) =>

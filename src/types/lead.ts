@@ -16,6 +16,9 @@ export const EMPLOYMENT_STATUSES = [
 ] as const;
 export type EmploymentStatus = (typeof EMPLOYMENT_STATUSES)[number];
 
+export const LEAD_FLAGS = ["offensive_language"] as const;
+export type LeadFlag = (typeof LEAD_FLAGS)[number];
+
 export const LEAD_STATUSES = ["new", "viewing_requested", "viewing_booked", "closed"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
@@ -44,6 +47,9 @@ export interface LeadAnswers {
   /** Informational only, never used in triage. */
   hasPets?: boolean;
 
+  /** Free text for any other requirements. */
+  requirements?: string;
+
   /** Preferred viewing days and times, free text. */
   viewingPreference?: string;
 }
@@ -66,4 +72,5 @@ export interface LeadData extends LeadAnswers {
   /** The lead is deleted after this date. */
   expiresAt: IsoDateTime;
   sessionId: string;
+  flags: LeadFlag[];
 }
