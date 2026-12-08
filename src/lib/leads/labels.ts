@@ -1,4 +1,4 @@
-import type { LeadStatus, EmploymentStatus } from "@/types/lead";
+import type { LeadStatus, EmploymentStatus, LeadFlag } from "@/types/lead";
 import type { LeadQualification } from "@/types/qualification";
 import type { PropertyType } from "@/types/property";
 
@@ -31,4 +31,8 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   house: "House",
   room: "Room",
   other: "Other",
+};
+
+export const FLAG_LABELS: Record<LeadFlag, string> = {
+  offensive_language: "Used offensive language",
 };
