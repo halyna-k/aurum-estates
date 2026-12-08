@@ -3,6 +3,7 @@ import "server-only";
 import type { AgencyConfig } from "@/types/agency";
 import type { Property } from "@/types/property";
 import { fieldSpec } from "@/lib/chat/server/answers/fields";
+import { isOffensive } from "./conduct";
 import { isFinished, looksLikeQuestion, parseConfirmation } from "./intent";
 import {
   type Context,
@@ -126,28 +127,17 @@ function collect(input: TurnInput): Turn {
   const { session, text, ctx, agency, now } = input;
   const field = nextField(session, ctx);
 
-  if (!field) {
-    return toConfirming(input, session);
-  }
+  if (!field) return toConfirming(input, session);
 
-  if (looksLikeQuestion(text)) {
-    return askModel(session, ctx, fieldSpec(field).question);
-  }
+  if (looksLikeQuestion(text)) return askModel(session, ctx, fieldSpec(field).question);
 
   const { session: next, outcome } = applyAnswer(session, field, text, now);
 
-  switch (outcome.kind) {
-    case "retry":
-      return say(next, repliesFor(next, ctx), outcome.message);
+  if (outcome.kind === "retry") return say(next, repliesFor(next, ctx), outcome.message);
 
-    case "handover":
-      return say(next, [], handover(agency));
+  if (outcome.kind === "handover") return say(next, [], handover(agency));
 
-    case "accepted":
-    case "declined":
-    case "skipped":
-      return advance(input, next, LEAD_IN[outcome.kind]);
-  }
+  return advance(input, next, LEAD_IN[outcome.kind]);
 }
 
 function confirm(input: TurnInput): Turn {
@@ -201,17 +191,50 @@ function afterConfirmation(input: TurnInput): Turn {
   return askModel(session, ctx, ANYTHING_ELSE);
 }
 
+/** What the assistant is waiting for, so that a warning can end by repeating it. */
+function openQuestion(session: Session, ctx: Context): string {
+  switch (session.phase) {
+    case "collecting": {
+      const field = nextField(session, ctx);
+      return field ? fieldSpec(field).question : "";
+    }
+    case "confirming":
+      return CONFIRM_QUESTION;
+    default:
+      return ANYTHING_ELSE;
+  }
+}
+
+/** One polite warning, then the chat ends. Nothing offensive is stored as an answer. */
+function conduct({ session, ctx, agency }: TurnInput): Turn {
+  if (session.warnings === 0) {
+    const warned = { ...session, warnings: 1 };
+    return say(
+      warned,
+      repliesFor(warned, ctx),
+      "I am happy to help, but I cannot continue if the wording is offensive. Please keep the chat polite.",
+      openQuestion(warned, ctx),
+    );
+  }
+
+  const { phone, email, hours } = agency.chat.humanContact;
+  return say(
+    { ...session, phase: "closed", warnings: session.warnings + 1 },
+    [],
+    `I am sorry, I cannot continue this chat. You can reach the team on ${phone} or at ${email} (${hours}).`,
+  );
+}
+
 export function takeTurn(input: TurnInput): Turn {
+  if (input.session.phase !== "closed" && isOffensive(input.text)) return conduct(input);
+
   switch (input.session.phase) {
     case "collecting":
       return collect(input);
-
     case "confirming":
       return confirm(input);
-
     case "saved":
       return afterConfirmation(input);
-
     case "closed":
       return say(
         input.session,
