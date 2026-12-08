@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LETTINGS_FACTS } from "@/lib/chat/server/knowledge/lettings";
 import { formatGbp } from "@/lib/format";
 import { availabilityLabel, bedroomsLabel } from "@/lib/property";
 import type { AgencyConfig } from "@/types/agency";
@@ -13,8 +14,7 @@ function describeProperty(property: Property): string {
 }
 
 /**
- * The model only answers general questions. The questions to the applicant, the
- * checking of answers and the saving of the lead are done by the server.
+ * The model only answers general questions. The questions to the applicant, the checking of answers and the saving of the lead are done by the server.
  */
 export function buildFaqPrompt(
   agency: AgencyConfig,
@@ -43,10 +43,6 @@ THE AGENCY
 ${properties.map((property) => `  - ${describeProperty(property)}`).join("\n")}
 
 GENERAL INFORMATION (only if asked)
-- Since 1 May 2026 new tenancies in England are periodic, with no fixed term.
-- Deposits are capped at 5 weeks' rent (6 weeks if annual rent is £50,000 or more), holding deposits at 1 week's rent, and rent in advance at 1 month. Deposits must be protected in a government-approved scheme.
-- A tenant can ask in writing to keep a pet, and the landlord must not refuse unreasonably. Whether a particular property allows pets is for the agent to confirm.
-- Landlords and agents cannot refuse a tenant because they have children or receive benefits.
-- For notices, evictions or disputes, suggest Citizens Advice, Shelter or a qualified adviser.
+${LETTINGS_FACTS.map((fact) => `- ${fact.text}`).join("\n")}
 `.trim();
 }
