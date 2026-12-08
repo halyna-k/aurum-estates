@@ -24,6 +24,7 @@ import { buildLead, hasContact } from "@/lib/leads/buildLead";
 import { saveLead } from "@/lib/leads/stores/memory";
 import { isRateLimited } from "@/lib/rateLimit";
 import type { AgentPreviewData, ChatMessage, ChatReply } from "@/types/chat";
+import { leadFlags } from "@/lib/leads/flags";
 
 export const maxDuration = 30;
 
@@ -129,6 +130,13 @@ export async function POST(req: NextRequest) {
   const requested = findProperty(request.propertyId);
 
   let session = opened ?? newSession(requested?.id);
+
+  if (!session.privacyAcknowledgedAt && request.privacyAcknowledgedAt)
+    session = { ...session, privacyAcknowledgedAt: now.toISOString() };
+
+  if (!session.privacyAcknowledgedAt)
+    return fail("Please acknowledge the privacy notice before continuing.", 400);
+
   if (
     opened &&
     requested &&
@@ -166,12 +174,14 @@ export async function POST(req: NextRequest) {
     if (!hasContact(answers)) return fail("Invalid request.", 400);
 
     try {
+      if (!session.privacyAcknowledgedAt) return fail("Privacy acknowledgement is required.", 400);
       const lead = buildLead({
+        agency,
         answers,
         monthlyRent: property?.rentPcm ?? answers.budget,
-        sessionId: request.sessionId,
-        privacyAcknowledgedAt: request.privacyAcknowledgedAt,
-        agency,
+        sessionId: session.sessionId,
+        flags: leadFlags(session.warnings),
+        privacyAcknowledgedAt: session.privacyAcknowledgedAt,
       });
       await saveLead(lead);
 
@@ -180,6 +190,7 @@ export async function POST(req: NextRequest) {
           reference: lead.sessionId.slice(0, 8),
           qualification: lead.qualification ?? "needs_review",
           status: lead.status,
+          flags: lead.flags,
         };
       }
     } catch {
