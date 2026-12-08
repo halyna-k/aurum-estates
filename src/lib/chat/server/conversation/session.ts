@@ -1,8 +1,8 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import type { LeadAnswers } from "@/types/lead";
+import type { IsoDateTime, LeadAnswers } from "@/types/lead";
 import {
   type AskedField,
   FIELD_ORDER,
@@ -15,11 +15,14 @@ import { isDecline } from "@/lib/chat/server/answers/parsers";
 export type Phase = "collecting" | "confirming" | "saved" | "closed";
 
 export interface Session {
+  sessionId: string;
+  privacyAcknowledgedAt?: IsoDateTime;
+
   phase: Phase;
   answers: Partial<LeadAnswers>;
   declined: AskedField[];
-  /** Failed attempts per field, so the assistant never asks the same thing forever. */
   attempts: Partial<Record<AskedField, number>>;
+  warnings: number;
 }
 
 export interface Context {
@@ -43,10 +46,12 @@ const MAX_FAILED = { optional: 2, required: 3 };
 
 export function newSession(propertyId?: string): Session {
   return {
+    sessionId: randomUUID(),
     phase: "collecting",
     answers: propertyId ? { propertyId } : {},
     declined: [],
     attempts: {},
+    warnings: 0,
   };
 }
 
@@ -168,10 +173,14 @@ export function applyAnswer(
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 const sessionSchema = z.object({
+  sessionId: z.uuid(),
+  privacyAcknowledgedAt: z.iso.datetime().optional(),
+
   phase: z.enum(["collecting", "confirming", "saved", "closed"]),
   answers: z.record(z.string(), z.unknown()),
   declined: z.array(z.string()),
   attempts: z.record(z.string(), z.number().int().min(0).max(10)),
+  warnings: z.number().int().min(0),
 });
 
 const envelopeSchema = z.object({ session: sessionSchema, issuedAt: z.number() });
@@ -206,6 +215,9 @@ export function openSession(token: string, secret: string, now = new Date()): Se
 
   const { session } = envelope;
   return {
+    sessionId: session.sessionId,
+    privacyAcknowledgedAt: session.privacyAcknowledgedAt,
+
     phase: session.phase,
     answers: Object.fromEntries(
       Object.entries(session.answers).filter(([key]) => key === "propertyId" || isAsked(key)),
@@ -214,5 +226,6 @@ export function openSession(token: string, secret: string, now = new Date()): Se
     attempts: Object.fromEntries(
       Object.entries(session.attempts).filter(([key]) => isAsked(key)),
     ) as Session["attempts"],
+    warnings: session.warnings,
   };
 }

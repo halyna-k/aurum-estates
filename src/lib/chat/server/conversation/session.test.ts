@@ -182,6 +182,7 @@ describe("sealed session", () => {
     answers: { fullName: "Tom Smith", email: "t@example.com", propertyId: "brook-street-14" },
     declined: ["phone"],
     attempts: { occupants: 1 },
+    warnings: 1,
   });
 
   it("round-trips", () => {

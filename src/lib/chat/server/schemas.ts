@@ -61,7 +61,8 @@ export const chatRequestSchema = z.object({
   message: text(MAX_MESSAGE_LENGTH),
   history: z.array(historyMessageSchema).max(40),
   sessionToken: z.string().max(4000).optional(),
-  sessionId: z.uuid(),
-  privacyAcknowledgedAt: z.iso.datetime(),
+  sessionId: z.uuid().optional(),
+  privacyAcknowledgedAt: z.iso.datetime().optional(),
   propertyId: z.string().max(100).optional(),
+  channel: z.enum(["text", "voice"]).default("text"),
 });
