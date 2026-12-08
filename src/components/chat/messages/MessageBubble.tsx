@@ -26,8 +26,7 @@ function Line({ text, bold }: { text: string; bold: boolean }) {
     <span className="block">
       {match ? (
         <>
-          {match[1]}:{" "}
-          <strong className="font-semibold">{match[2]}</strong>
+          {match[1]}: <strong className="font-semibold">{match[2]}</strong>
         </>
       ) : (
         text
@@ -60,14 +59,16 @@ export default function MessageBubble({
   const time = (
     <time
       dateTime={message.timestamp.toISOString()}
-      className="float-right mt-1 ml-3 text-xs opacity-70 cursor-default"
+      className="float-right mt-1 ml-3 cursor-default text-xs opacity-70"
     >
       {formatTime(message.timestamp)}
     </time>
   );
 
   return (
-    <div className={`animate-message-in max-w-[85%] px-3 py-2 text-sm leading-normal ${bubbleClass(message)}`}>
+    <div
+      className={`animate-message-in max-w-[85%] px-3 py-2 text-sm leading-normal ${bubbleClass(message)}`}
+    >
       <div className="[overflow-wrap:anywhere]">
         <span className="sr-only">{speaker} said: </span>
         <MessageText text={message.text} bold={!isUser} />

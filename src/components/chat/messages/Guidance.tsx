@@ -18,11 +18,7 @@ export default function Guidance({ message, loading, onReply }: GuidanceProps) {
     <div className="clear-both mt-2 space-y-2 border-t border-line py-2">
       {(hint || canSkip) && (
         <div className="flex items-end justify-between gap-3">
-          {hint && (
-            <p className="min-w-0 text-xs leading-snug text-ink-muted">
-              {hint}
-            </p>
-          )}
+          {hint && <p className="min-w-0 text-xs leading-snug text-ink-muted">{hint}</p>}
 
           {canSkip && (
             <button
